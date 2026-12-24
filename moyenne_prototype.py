@@ -18,11 +18,11 @@ class MoyennePrototype(Scene):
             self.play(*animations, run_time=end - start, rate_func=rate_func)
             clock = end
 
-        origin = LEFT * 0.5
+        origin = ORIGIN
         freqs = [0, 1, -1, 2, -2]
-        lengths = [0.5, 1.6, 1.1, 0.65, 0.5]
-        phases = [0.2, 0.0, 0.5, 1.0, 1.5]
-        colors = [WHITE, YELLOW, GREEN, BLUE, RED]
+        lengths = [0.8, 1.0, 0.8, 0.5, 0.4]
+        phases = [0.4, 0.0, 0.5, 1.0, 1.5]
+        colors = [YELLOW, YELLOW, GREEN, BLUE, RED]
         time_tracker = ValueTracker(0)
         avg_time = ValueTracker(0)
 
@@ -36,7 +36,8 @@ class MoyennePrototype(Scene):
                 )
             return points
 
-        arrow_mobjects = [
+        static_arrow = Arrow(origin, chain_points(0)[1], buff=0, color=YELLOW, stroke_width=4)
+        rotating_arrows = [
             always_redraw(
                 lambda j=j: Arrow(
                     chain_points(time_tracker.get_value())[j],
@@ -46,7 +47,7 @@ class MoyennePrototype(Scene):
                     stroke_width=4,
                 )
             )
-            for j in range(len(freqs))
+            for j in range(1, len(freqs))
         ]
         tip = always_redraw(
             lambda: Dot(chain_points(time_tracker.get_value())[-1], color=WHITE, radius=0.08)
@@ -82,52 +83,66 @@ class MoyennePrototype(Scene):
             color=YELLOW,
             radius=0.12,
         )
-
-        speeds_label = MathTex(r"0,\;1,\;-1,\;2,\;-2", font_size=56).to_edge(DOWN)
-        coeff_label = MathTex("C_k", font_size=64).to_edge(DOWN)
         zero_label = MathTex("0", font_size=64).next_to(origin, DOWN, buff=0.2)
         c0_label = MathTex("C_0", font_size=64).next_to(c0_dot, RIGHT, buff=0.2)
 
-        play_between(
-            0.45,
-            1.0,
-            FadeIn(VGroup(*arrow_mobjects)),
-            FadeIn(tip),
-            FadeIn(speeds_label),
-        )
-        play_between(1.0, 6.31, time_tracker.animate.set_value(0.6), rate_func=linear)
-        play_between(6.31, 6.73, FadeOut(speeds_label))
-        play_between(6.73, 7.63, Write(coeff_label))
-        play_between(7.63, 8.53, time_tracker.animate.set_value(0.7), rate_func=linear)
-        play_between(8.91, 9.81, time_tracker.animate.set_value(0.8), rate_func=linear)
-        play_between(9.81, 11.15, time_tracker.animate.set_value(1), rate_func=linear)
-        play_between(
-            11.15,
-            13.15,
-            time_tracker.animate.set_value(2),
-            Create(path),
-            rate_func=linear,
-        )
-        play_between(13.15, 13.6, FadeOut(coeff_label))
-        play_between(13.6, 14.63, Indicate(path))
-        play_between(15.35, 16.0, Indicate(VGroup(*arrow_mobjects)))
-        play_between(19.11, 20.0, Indicate(arrow_mobjects[0], color=WHITE))
-        play_between(23.91, 24.6, Write(c0_label))
-        play_between(25.67, 26.71, Indicate(VGroup(*arrow_mobjects[1:])))
-        play_between(28.37, 29.0, FadeIn(avg_dot), FadeIn(c0_dot))
-        play_between(29.37, 33.43, avg_time.animate.set_value(1), rate_func=linear)
-        play_between(33.43, 33.73, Write(zero_label))
-        play_between(34.23, 38.85, time_tracker.animate.set_value(3), rate_func=linear)
-        play_between(
-            39.35,
-            40.69,
-            FadeOut(VGroup(*arrow_mobjects)),
-            FadeOut(tip),
-        )
-        play_between(41.19, 42.0, Indicate(c0_dot, color=YELLOW))
-        play_between(43.35, 44.2, Indicate(c0_label))
-        play_between(44.85, 46.21, Indicate(path))
-        play_between(47.73, 49.0, FadeOut(avg_dot), FadeOut(zero_label))
-        wait_until(54.0)
+        demo_center = RIGHT * 3.5
+        demo_circle = Circle(radius=0.8, color=GREY_D, stroke_width=2).move_to(demo_center)
+        demo_angle = ValueTracker(0)
 
-        assert abs(clock - 54.0) < 0.01
+        def demo_point():
+            theta = demo_angle.get_value()
+            return demo_center + 0.8 * np.array([np.cos(theta), np.sin(theta), 0])
+
+        demo_arrow = always_redraw(
+            lambda: Arrow(demo_center, demo_point(), buff=0, color=WHITE, stroke_width=3)
+        )
+        demo_tip = always_redraw(lambda: Dot(demo_point(), color=WHITE, radius=0.08))
+        cardinal_dots = VGroup(
+            *[
+                Dot(demo_center + 0.8 * np.array([np.cos(a), np.sin(a), 0]), color=WHITE)
+                for a in [0, PI / 2, PI, 3 * PI / 2]
+            ]
+        )
+
+        play_between(
+            0.37,
+            1.0,
+            FadeIn(path),
+            FadeIn(static_arrow),
+            FadeIn(VGroup(*rotating_arrows)),
+            FadeIn(tip),
+            FadeIn(c0_dot),
+        )
+        play_between(1.37, 2.13, Indicate(VGroup(*rotating_arrows)))
+        play_between(2.13, 2.6, FadeIn(avg_dot))
+        play_between(2.6, 5.43, avg_time.animate.set_value(1), rate_func=linear)
+        play_between(5.43, 5.73, Write(zero_label))
+        play_between(6.23, 6.8, FadeIn(demo_circle), FadeIn(demo_arrow), FadeIn(demo_tip))
+        play_between(6.8, 8.37, demo_angle.animate.set_value(TAU), rate_func=linear)
+        play_between(8.37, 9.0, FadeIn(cardinal_dots))
+        wait_until(11.35)
+        play_between(
+            11.35,
+            12.0,
+            FadeOut(demo_circle),
+            FadeOut(demo_arrow),
+            FadeOut(demo_tip),
+            FadeOut(cardinal_dots),
+            Indicate(zero_label),
+        )
+        play_between(
+            13.19,
+            14.0,
+            FadeOut(VGroup(*rotating_arrows)),
+            FadeOut(tip),
+            Indicate(static_arrow),
+            Indicate(c0_dot),
+        )
+        play_between(15.35, 16.0, Write(c0_label))
+        play_between(16.85, 17.5, Indicate(path))
+        play_between(18.21, 18.8, Indicate(c0_dot))
+        play_between(18.8, 19.4, FadeOut(avg_dot), FadeOut(zero_label))
+        wait_until(20.0)
+
+        assert abs(clock - 20.0) < 0.01

@@ -4,7 +4,7 @@ Projet consacré à la création de vidéos de mathématiques avec [Manim Commun
 
 ## Prototype : moyenne et C0
 
-Prototype de 54 secondes calé sur l’extrait 01:50–02:44 du SRT.
+Prototype de 20 secondes calé sur l’extrait 02:18–02:38 du SRT.
 
 - Scène : `moyenne_prototype.py`
 - Vidéo : `MoyennePrototype.mp4` (1280×720, 30 i/s)
